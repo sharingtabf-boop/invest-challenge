@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>10萬元投資實戰挑戰</title>
+<style>
+:root{
+  --bg:#0e1117; --panel:#161b24; --panel2:#1c2330; --line:#2a3342;
+  --text:#e8ecf2; --muted:#8b96a8; --dim:#5c6778;
+  --up:#f0453f; --down:#22a06b; --accent:#f5b942; --accent2:#4e9df3;
+  --font:"Noto Sans TC",-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+  --mono:"SF Mono","Roboto Mono",Consolas,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 60px}
+.screen{display:none}
+.screen.active{display:block}
+h1{font-size:26px;font-weight:700;letter-spacing:1px}
+.sub{color:var(--muted);font-size:14px;margin-top:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:16px}
+.btn{cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--text);
+  border-radius:8px;padding:12px 20px;font-size:16px;font-family:var(--font);font-weight:500;
+  transition:all .15s}
+.btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#1a1408;font-weight:700}
+.btn.primary:hover:not(:disabled){background:#ffd06a;color:#1a1408}
+.btn.buy{border-color:var(--up);color:var(--up)}
+.btn.buy:hover:not(:disabled){background:var(--up);color:#fff}
+.btn.sell{border-color:var(--down);color:var(--down)}
+.btn.sell:hover:not(:disabled){background:var(--down);color:#fff}
+.btn.hold{border-color:var(--accent2);color:var(--accent2)}
+.btn.hold:hover:not(:disabled){background:var(--accent2);color:#fff}
+input[type=text]{background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+  color:var(--text);padding:12px 14px;font-size:16px;width:100%;font-family:var(--font)}
+input[type=text]:focus{outline:none;border-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat .lbl{font-size:12px;color:var(--muted);letter-spacing:1px}
+.stat .val{font-size:21px;font-weight:700;margin-top:4px;font-family:var(--mono)}
+.stat .val small{font-size:13px;color:var(--muted);font-weight:400}
+.roundbar{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+.rdot{flex:1;min-width:60px;text-align:center;padding:7px 2px;border-radius:8px;font-size:12px;
+  background:var(--panel);border:1px solid var(--line);color:var(--muted)}
+.rdot.done{border-color:var(--dim);color:var(--text)}
+.rdot.now{background:var(--accent);color:#1a1408;font-weight:700;border-color:var(--accent)}
+.chartbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:14px 10px 6px;margin-top:16px;position:relative}
+canvas{display:block;width:100%}
+.actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.actions .btn{flex:1;min-width:110px;padding:15px 10px;font-size:17px}
+.subchoice{margin-top:12px;display:none}
+.subchoice.show{display:block}
+.subchoice .hint{color:var(--muted);font-size:14px;margin-bottom:10px}
+.opts{display:flex;gap:10px;flex-wrap:wrap}
+.opts .btn{flex:1;min-width:130px;text-align:center}
+.opts .btn .big{font-size:17px;font-weight:700}
+.opts .btn .sm{display:block;font-size:12.5px;margin-top:4px;opacity:.85}
+.msg{margin-top:14px;padding:12px 16px;border-radius:8px;background:var(--panel2);
+  border-left:3px solid var(--accent);font-size:15px;display:none}
+.msg.show{display:block}
+.log{margin-top:16px;font-size:13.5px}
+.log table{width:100%;border-collapse:collapse}
+.log th{color:var(--muted);font-weight:500;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-size:12px}
+.log td{padding:6px 8px;border-bottom:1px solid var(--line);font-family:var(--mono)}
+.log .b{color:var(--up)} .log .s{color:var(--down)} .log .h{color:var(--muted)}
+.final-num{font-size:42px;font-weight:800;font-family:var(--mono);margin-top:8px}
+.final-ret{font-size:22px;font-family:var(--mono);margin-top:2px}
+.cmp{margin-top:16px}
+.cmp-row{display:flex;align-items:center;gap:12px;margin-top:14px}
+.cmp-row .name{width:150px;font-size:14px;color:var(--muted);flex-shrink:0}
+.cmp-row .barbox{flex:1;background:var(--panel2);border-radius:6px;height:34px;position:relative;overflow:hidden}
+.cmp-row .bar{height:100%;border-radius:6px;display:flex;align-items:center;padding-left:10px;
+  font-family:var(--mono);font-size:14px;font-weight:700;white-space:nowrap;min-width:fit-content;
+  transition:width 1s ease}
+.up-c{color:var(--up)} .down-c{color:var(--down)} .flat-c{color:var(--muted)}
+.pricebig{font-size:30px;font-weight:800;font-family:var(--mono)}
+.notice{font-size:13px;color:var(--muted);margin-top:12px;line-height:1.7}
+@media(max-width:560px){
+  .cmp-row .name{width:105px;font-size:12.5px}
+  h1{font-size:21px}
+  .final-num{font-size:32px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ============ START ============ -->
+<div class="screen active" id="scr-start">
+  <h1>💰 10萬元投資實戰挑戰</h1>
+  <div class="sub">潛力股 X・三個月行情・8 個決策回合</div>
+  <div class="card">
+    <div style="font-size:15px;line-height:2">
+      <b style="color:var(--accent)">挑戰規則</b><br>
+      ・每人初始資金 <b>100,000 元</b>，共 <b>8 個回合</b>（每週一個決策點）<br>
+      ・每回合 K 線圖會多揭露一週行情，以<b>當日收盤價</b>交易<br>
+      ・每回合只能選一種操作：<span class="up-c"><b>買入</b></span>（投入 1/3、1/2 或全部資金）、<span class="down-c"><b>賣出</b></span>（賣出 1/3、1/2 或全部持股）、或 <span style="color:var(--accent2)"><b>觀望</b></span><br>
+      
+      ・第 8 回合為<b>結算日</b>，不能交易，以收盤價計算最終資產<br><br><span style="color:var(--accent);font-weight:700">💪 目標只有一個：讓你的10萬元長到最大！拿出判斷力，全力爭取最高報酬！</span>
+          </div>
+  </div>
+  <div class="card">
+    <div style="font-size:14px;color:var(--muted);margin-bottom:10px">請輸入你的學號</div>
+    <input type="text" id="student-name" maxlength="20" placeholder="例如：11530">
+    <div style="margin-top:16px">
+      <button class="btn primary" style="width:100%;font-size:18px" onclick="startGame()">開始交易 →</button>
+    </div>
+    <div class="notice">提醒：重複進行會以最新一次成績覆蓋你的紀錄。</div>
+  </div>
+</div>
+
+<!-- ============ GAME ============ -->
+<div class="screen" id="scr-game">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
+    <h1>潛力股 <span style="color:var(--accent)">X</span></h1>
+    <div id="round-title" style="font-size:17px;color:var(--accent);font-weight:700"></div>
+  </div>
+  <div class="roundbar" id="roundbar"></div>
+
+  <div class="stats">
+    <div class="stat"><div class="lbl">交易日收盤價</div><div class="val" id="st-price">–</div></div>
+    <div class="stat"><div class="lbl">可用資金</div><div class="val" id="st-cash">–</div></div>
+    <div class="stat"><div class="lbl">持有股數</div><div class="val" id="st-shares">–</div></div>
+    <div class="stat"><div class="lbl">目前資產（資金+股票現值）</div><div class="val" id="st-total">–</div></div>
+  </div>
+
+  <div class="chartbox">
+    <canvas id="chart" height="430"></canvas>
+  </div>
+
+  <div class="card" id="trade-panel">
+    <div style="font-size:15px;color:var(--muted)" id="prompt-line"></div>
+    <div class="actions">
+      <button class="btn buy" id="btn-buy" onclick="chooseAction('buy')">買入</button>
+      <button class="btn sell" id="btn-sell" onclick="chooseAction('sell')">賣出</button>
+      <button class="btn hold" id="btn-hold" onclick="doHold()">觀望</button>
+    </div>
+    <div class="subchoice" id="sub-buy">
+      <div class="hint">選擇投入的資金比例（依收盤價換算可買股數，不足 1 股捨去）:</div>
+      <div class="opts" id="buy-opts"></div>
+    </div>
+    <div class="subchoice" id="sub-sell">
+      <div class="hint">選擇賣出的持股比例（不足 1 股捨去）:</div>
+      <div class="opts" id="sell-opts"></div>
+    </div>
+    <div class="msg" id="trade-msg"></div>
+    <div style="margin-top:14px;display:none" id="next-box">
+      <button class="btn primary" style="width:100%" id="btn-next" onclick="nextRound()">下一回合 →</button>
+    </div>
+  </div>
+
+  <div class="log card" id="log-card" style="display:none">
+    <b style="font-size:14px;color:var(--muted)">交易紀錄</b>
+    <table><thead><tr><th>回合</th><th>日期</th><th>價格</th><th>操作</th><th>股數</th><th>金額</th></tr></thead>
+    <tbody id="log-body"></tbody></table>
+  </div>
+</div>
+
+<!-- ============ END ============ -->
+<div class="screen" id="scr-end">
+  <h1>🏁 結算報告</h1>
+  <div class="sub" id="end-sub"></div>
+  <div class="card" style="text-align:center">
+    <div style="font-size:14px;color:var(--muted);letter-spacing:2px">你的最終資產（資金+股票現值）</div>
+    <div class="final-num" id="end-total">–</div>
+    <div class="final-ret" id="end-ret">–</div>
+  </div>
+  <div class="card cmp">
+    <b style="font-size:15px">📊 策略比較</b>
+    <div id="cmp-rows"></div>
+    <div class="notice">最佳操作表現=每次都買在最低、賣在最高（事後才知道）；長期持有表現=第一回合全額買進，一路持有到結算。</div>
+  </div>
+  <div class="card" id="class-card">
+    <b style="font-size:15px">🏫 全體統計</b>
+    <div class="stats" style="margin-top:8px">
+      <div class="stat"><div class="lbl">已完成人數</div><div class="val" id="cl-n">–</div></div>
+      <div class="stat"><div class="lbl">全體平均資產</div><div class="val" id="cl-avg">–</div></div>
+      <div class="stat"><div class="lbl">全體平均報酬率</div><div class="val" id="cl-ret">–</div></div>
+      <div class="stat"><div class="lbl">打敗買進持有人數</div><div class="val" id="cl-beat">–</div></div>
+    </div>
+    <div class="notice" id="cl-note"></div>
+  </div>
+  <div class="log card">
+    <b style="font-size:14px;color:var(--muted)">你的交易紀錄</b>
+    <table><thead><tr><th>回合</th><th>日期</th><th>價格</th><th>操作</th><th>股數</th><th>金額</th></tr></thead>
+    <tbody id="end-log-body"></tbody></table>
+  </div>
+  <div style="margin-top:16px;display:flex;gap:10px">
+    <button class="btn" style="flex:1" onclick="location.reload()">↺ 重新挑戰</button>
+  </div>
+</div>
+
+</div>
+<script>
+/* ================= DATA （真實 TPEx 每日行情 2026/4/7–7/6) ================= */
+const DATA = [["04/07", 416.5, 420.5, 410.5, 412.0, 2369], ["04/08", 426.0, 439.5, 420.0, 436.0, 2576], ["04/09", 443.0, 452.5, 435.5, 447.5, 3160], ["04/10", 457.5, 492.0, 457.5, 490.5, 10213], ["04/13", 495.0, 526.0, 482.0, 499.5, 11612], ["04/14", 514.0, 521.0, 497.5, 501.0, 5291], ["04/15", 517.0, 533.0, 513.0, 516.0, 10204], ["04/16", 518.0, 543.0, 503.0, 540.0, 8130], ["04/17", 534.0, 538.0, 505.0, 505.0, 5386], ["04/20", 508.0, 555.0, 508.0, 551.0, 8933], ["04/21", 565.0, 602.0, 555.0, 597.0, 14014], ["04/22", 599.0, 617.0, 583.0, 600.0, 8405], ["04/23", 619.0, 619.0, 557.0, 572.0, 11459], ["04/24", 586.0, 612.0, 579.0, 582.0, 9337], ["04/27", 601.0, 633.0, 598.0, 620.0, 16526], ["04/28", 603.0, 604.0, 562.0, 580.0, 8676], ["04/29", 563.0, 567.0, 534.0, 536.0, 12319], ["04/30", 559.0, 589.0, 558.0, 580.0, 9478], ["05/04", 605.0, 628.0, 597.0, 606.0, 9995], ["05/05", 615.0, 666.0, 615.0, 666.0, 16329], ["05/06", 660.0, 732.0, 629.0, 721.0, 28040], ["05/07", 720.0, 793.0, 720.0, 793.0, 12736], ["05/08", 808.0, 842.0, 772.0, 802.0, 19248], ["05/11", 820.0, 849.0, 790.0, 835.0, 10952], ["05/12", 829.0, 833.0, 785.0, 785.0, 3617], ["05/13", 755.0, 761.0, 712.0, 750.0, 4647], ["05/14", 785.0, 805.0, 780.0, 788.0, 2725], ["05/15", 797.0, 797.0, 710.0, 710.0, 3812], ["05/18", 661.0, 710.0, 661.0, 698.0, 4330], ["05/19", 680.0, 686.0, 641.0, 665.0, 4468], ["05/20", 684.0, 686.0, 630.0, 638.0, 4694], ["05/21", 701.0, 701.0, 701.0, 701.0, 3483], ["05/22", 716.0, 747.0, 711.0, 717.0, 6555], ["05/25", 773.0, 788.0, 773.0, 788.0, 5700], ["05/26", 866.0, 866.0, 866.0, 866.0, 2958], ["05/27", 883.0, 949.0, 854.0, 930.0, 23007], ["05/28", 935.0, 1020.0, 914.0, 927.0, 21729], ["05/29", 1015.0, 1015.0, 990.0, 1015.0, 11189], ["06/01", 1015.0, 1040.0, 936.0, 950.0, 4452], ["06/02", 951.0, 967.0, 923.0, 940.0, 2176], ["06/03", 940.0, 955.0, 940.0, 950.0, 1612], ["06/04", 929.0, 935.0, 870.0, 870.0, 1538], ["06/05", 820.0, 820.0, 800.0, 811.0, 2776], ["06/08", 730.0, 788.0, 730.0, 768.0, 2323], ["06/09", 783.0, 814.0, 758.0, 803.0, 2251], ["06/10", 780.0, 800.0, 745.0, 775.0, 3268], ["06/11", 773.0, 786.0, 745.0, 786.0, 2459], ["06/12", 850.0, 864.0, 850.0, 864.0, 1556], ["06/15", 950.0, 950.0, 918.0, 950.0, 5061], ["06/16", 983.0, 1045.0, 981.0, 1045.0, 13057], ["06/17", 1035.0, 1145.0, 1025.0, 1100.0, 16501], ["06/18", 1110.0, 1145.0, 1065.0, 1110.0, 11732], ["06/22", 1170.0, 1170.0, 1110.0, 1115.0, 1881], ["06/23", 1095.0, 1095.0, 1010.0, 1010.0, 1977], ["06/24", 953.0, 995.0, 950.0, 965.0, 1756], ["06/25", 990.0, 1040.0, 981.0, 1040.0, 1329], ["06/26", 1010.0, 1010.0, 936.0, 936.0, 2432], ["06/29", 915.0, 915.0, 866.0, 915.0, 2853], ["06/30", 961.0, 1005.0, 961.0, 1005.0, 2384], ["07/01", 1105.0, 1105.0, 1090.0, 1105.0, 3850], ["07/02", 1085.0, 1205.0, 1085.0, 1205.0, 4247], ["07/03", 1175.0, 1255.0, 1170.0, 1255.0, 3868], ["07/06", 1290.0, 1380.0, 1280.0, 1335.0, 21882]];
+/* [date, open, high, low, close, vol（張）] */
+const ROUNDS = [
+  {date:"05/18", label:"R1"}, {date:"05/25", label:"R2"}, {date:"06/01", label:"R3"},
+  {date:"06/08", label:"R4"}, {date:"06/15", label:"R5"}, {date:"06/22", label:"R6"},
+  {date:"06/29", label:"R7"}, {date:"07/06", label:"R8 結算"}
+];
+ROUNDS.forEach(r => { r.idx = DATA.findIndex(d => d[0] === r.date); r.price = DATA[r.idx][4]; });
+
+const INIT_CASH = 100000;
+const BENCH_BEST = {total:287755, ret:187.76};
+const BENCH_HOLD = {total:191091, ret:91.09};
+
+let state = { round:0, cash:INIT_CASH, shares:0, log:[], name:"" };
+
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString("zh-TW");
+const fmtPct = n => (n>=0?"+":"") + n.toFixed(2) + "%";
+
+/* ================= FLOW ================= */
+function startGame(){
+  const name = $("student-name").value.trim();
+  if(!name){ $("student-name").focus(); $("student-name").style.borderColor = "var(--up)"; return; }
+  state.name = name;
+  $("scr-start").classList.remove("active");
+  $("scr-game").classList.add("active");
+  renderRound();
+}
+
+function curRound(){ return ROUNDS[state.round]; }
+function totalAsset(price){ return state.cash + state.shares * price; }
+
+function renderRound(){
+  const r = curRound();
+  const isLast = state.round === 7;
+  $("round-title").textContent = `第 ${state.round+1} 回合・${r.date}` + (isLast ? "（結算日）" : "");
+  // round bar
+  $("roundbar").innerHTML = ROUNDS.map((x,i) =>
+    `<div class="rdot ${i<state.round?"done":i===state.round?"now":""}">${x.label}<br>${x.date}</div>`).join("");
+  // stats
+  const price = r.price;
+  $("st-price").textContent = fmt(price);
+  $("st-cash").textContent = fmt(state.cash);
+  $("st-shares").innerHTML = fmt(state.shares) + ' <small>股</small>';
+  $("st-total").textContent = fmt(totalAsset(price));
+  drawChart(r.idx);
+  // reset panel
+  $("sub-buy").classList.remove("show");
+  $("sub-sell").classList.remove("show");
+  $("trade-msg").classList.remove("show");
+  $("next-box").style.display = "none";
+
+  if(isLast){
+    $("prompt-line").textContent = "最後一回合為結算日，不進行交易。";
+    $("btn-buy").style.display = "none";
+    $("btn-sell").style.display = "none";
+    $("btn-hold").style.display = "none";
+    settle();
+    return;
+  }
+  $("btn-buy").style.display = "";
+  $("btn-sell").style.display = "";
+  $("btn-hold").style.display = "";
+  const canBuy = state.cash >= price;
+  const canSell = state.shares > 0;
+  $("btn-buy").disabled = !canBuy;
+  $("btn-sell").disabled = !canSell;
+  $("btn-buy").title = canBuy ? "" : "資金不足以買 1 股";
+  $("btn-sell").title = canSell ? "" : "目前沒有持股";
+  $("prompt-line").textContent = state.round === 0
+    ? "行情已揭露。要進場嗎？"
+    : "本週行情已更新。你的下一步？";
+}
+
+function chooseAction(kind){
+  const r = curRound(), price = r.price;
+  $("sub-buy").classList.toggle("show", kind==="buy");
+  $("sub-sell").classList.toggle("show", kind==="sell");
+  if(kind === "buy"){
+    const fracs = [["1/3 資金", 1/3], ["1/2 資金", 1/2], ["全部資金", 1]];
+    $("buy-opts").innerHTML = fracs.map(([lb, f], i) => {
+      const budget = state.cash * f;
+      const sh = Math.floor(budget / price);
+      const cost = sh * price;
+      return `<button class="btn buy" ${sh<1?"disabled":""} onclick="doBuy(${sh})">
+        <span class="big">${lb}</span><span class="sm">${sh<1?"不足 1 股":`買 ${fmt(sh)} 股・${fmt(cost)} 元`}</span></button>`;
+    }).join("");
+  }else{
+    const fracs = [["賣 1/3", 1/3], ["賣 1/2", 1/2], ["全部賣出", 1]];
+    $("sell-opts").innerHTML = fracs.map(([lb, f]) => {
+      const sh = f === 1 ? state.shares : Math.floor(state.shares * f);
+      const gain = sh * price;
+      return `<button class="btn sell" ${sh<1?"disabled":""} onclick="doSell(${sh})">
+        <span class="big">${lb}</span><span class="sm">${sh<1?"不足 1 股":`賣 ${fmt(sh)} 股・得 ${fmt(gain)} 元`}</span></button>`;
+    }).join("");
+  }
+}
+
+function doBuy(sh){
+  const r = curRound(), price = r.price, cost = sh * price;
+  state.cash -= cost; state.shares += sh;
+  pushLog("買入", sh, cost);
+  afterTrade(`✅ 買入成功：以 ${fmt(price)} 元買進 ${fmt(sh)} 股，支出 ${fmt(cost)} 元。`);
+}
+function doSell(sh){
+  const r = curRound(), price = r.price, gain = sh * price;
+  state.cash += gain; state.shares -= sh;
+  pushLog("賣出", sh, gain);
+  afterTrade(`✅ 賣出成功：以 ${fmt(price)} 元賣出 ${fmt(sh)} 股，入帳 ${fmt(gain)} 元。`);
+}
+function doHold(){
+  pushLog("觀望", 0, 0);
+  afterTrade("👀 本回合觀望，直接進入下一回合。");
+}
+function pushLog(op, sh, amt){
+  state.log.push({round:state.round+1, date:curRound().date, price:curRound().price, op, sh, amt});
+  renderLog($("log-body"));
+  $("log-card").style.display = "";
+}
+function renderLog(tbody){
+  tbody.innerHTML = state.log.map(l => {
+    const c = l.op==="買入"?"b":l.op==="賣出"?"s":"h";
+    return `<tr><td>R${l.round}</td><td>${l.date}</td><td>${fmt(l.price)}</td>
+      <td class="${c}">${l.op}</td><td>${l.sh?fmt(l.sh):"–"}</td><td>${l.amt?fmt(l.amt):"–"}</td></tr>`;
+  }).join("");
+}
+function afterTrade(msg){
+  $("sub-buy").classList.remove("show");
+  $("sub-sell").classList.remove("show");
+  $("btn-buy").disabled = true; $("btn-sell").disabled = true; $("btn-hold").disabled = true;
+  const m = $("trade-msg"); m.textContent = msg; m.classList.add("show");
+  const r = curRound();
+  $("st-cash").textContent = fmt(state.cash);
+  $("st-shares").innerHTML = fmt(state.shares) + ' <small>股</small>';
+  $("st-total").textContent = fmt(totalAsset(r.price));
+  $("next-box").style.display = "";
+}
+function nextRound(){
+  state.round++;
+  $("btn-hold").disabled = false;
+  renderRound();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+/* ================= SETTLE ================= */
+async function settle(){
+  const price = curRound().price;
+  const total = totalAsset(price);
+  const ret = (total - INIT_CASH) / INIT_CASH * 100;
+  drawChart(curRound().idx);
+  setTimeout(() => {
+    $("scr-game").classList.remove("active");
+    $("scr-end").classList.add("active");
+    showEnd(total, ret);
+  }, 900);
+}
+
+function showEnd(total, ret){
+  $("end-sub").textContent = `學號 ${state.name}・結算價 ${fmt(curRound().price)} 元`;
+  $("end-total").textContent = fmt(total) + " 元";
+  $("end-total").className = "final-num " + (ret>0?"up-c":ret<0?"down-c":"flat-c");
+  $("end-ret").textContent = "總報酬率 " + fmtPct(ret);
+  $("end-ret").className = "final-ret " + (ret>0?"up-c":ret<0?"down-c":"flat-c");
+  renderLog($("end-log-body"));
+  renderCompare(total, ret, null);
+  saveAndLoadClass(total, ret);
+}
+
+function renderCompare(total, ret, cls){
+  const rows = [
+    {name:"你的操作表現", total, ret, color:"var(--accent)"},
+    {name:"最佳操作表現（買低賣高）", total:BENCH_BEST.total, ret:BENCH_BEST.ret, color:"#9a6df0"},
+    {name:"長期持有表現（不賣）", total:BENCH_HOLD.total, ret:BENCH_HOLD.ret, color:"var(--accent2)"},
+  ];
+  if(cls) rows.push({name:`全體平均表現（${cls.n} 人）`, total:cls.avg, ret:cls.ret, color:"#6ac5a8"});
+  else rows.push({name:"全體平均表現", total:null, ret:null, color:"#6ac5a8"});
+  const max = Math.max(...rows.filter(r=>r.total).map(r=>r.total));
+  $("cmp-rows").innerHTML = rows.map(r => {
+    if(r.total === null) return `<div class="cmp-row"><div class="name">${r.name}</div>
+      <div class="barbox"><div class="bar" style="width:30%;background:var(--panel);color:var(--muted);font-weight:400">統計中…</div></div></div>`;
+    const w = Math.max(18, r.total/max*100);
+    return `<div class="cmp-row"><div class="name">${r.name}</div>
+      <div class="barbox"><div class="bar" style="width:${w}%;background:${r.color};color:#0e1117">
+      ${fmt(r.total)} 元・${fmtPct(r.ret)}</div></div></div>`;
+  }).join("");
+}
+
+/* ★★★ 部署設定：把下面引號內換成你的 Google Apps Script 網頁應用程式網址 ★★★ */
+const GAS_URL = "https://script.google.com/macros/s/AKfycbzsTiCzif7PDItn9cRgOHB1A1YfDohrtJboVBvznvaniVzfHiZfDnD9peoRIrzYjuvE4g/exec";
+
+async function saveAndLoadClass(total, ret){
+  const noteEl = $("cl-note");
+  const setDash = () => ["cl-n","cl-avg","cl-ret","cl-beat"].forEach(id => $(id).textContent = "—");
+  if(!GAS_URL.startsWith("https://")){
+    setDash();
+    noteEl.textContent = "尚未設定成績回存網址（GAS_URL)，全體統計未啟用。";
+    return;
+  }
+  /* 1) 上傳成績（自動重試 3 次） */
+  const payload = JSON.stringify({name:state.name.trim(), total:Math.round(total), ret:+ret.toFixed(2)});
+  let saved = false;
+  for(let attempt = 0; attempt < 3 && !saved; attempt++){
+    try{
+      const res = await fetch(GAS_URL, {method:"POST", body:payload});
+      if(res.ok) saved = true;
+    }catch(e){ console.error("save attempt " + (attempt+1) + " fail", e); }
+    if(!saved) await new Promise(r => setTimeout(r, 900));
+  }
+  if(!saved){
+    noteEl.textContent = "⚠️ 你的成績上傳失敗（可能是網路問題），全體統計未包含這次成績。請截圖你的結算畫面給老師。";
+  }
+  /* 2) 讀取全體統計 */
+  try{
+    const res = await fetch(GAS_URL + "?t=" + Date.now());
+    const s = await res.json();
+    if(s && s.n > 0){
+      $("cl-n").textContent = s.n + " 人";
+      $("cl-avg").textContent = fmt(s.avg) + " 元";
+      $("cl-ret").textContent = fmtPct(s.ret);
+      $("cl-beat").textContent = `${s.beat} / ${s.n} 人`;
+      if(saved) noteEl.textContent = "✅ 成績已送出。全體統計以每位學員最新一次成績計算。";
+      renderCompare(total, ret, {n:s.n, avg:s.avg, ret:s.ret});
+    }else{
+      setDash();
+    }
+  }catch(e){
+    console.error("load fail", e);
+    setDash();
+    noteEl.textContent = (saved ? "✅ 成績已送出，但" : "") + "讀取全體統計失敗，重新整理後再試。";
+  }
+}
+
+/* ================= CHART ================= */
+function drawChart(uptoIdx){
+  const cv = $("chart");
+  const boxW = cv.parentElement.clientWidth - 20;
+  const dpr = window.devicePixelRatio || 1;
+  const W = boxW, H = 430;
+  cv.width = W*dpr; cv.height = H*dpr;
+  cv.style.width = W+"px"; cv.style.height = H+"px";
+  const ctx = cv.getContext("2d");
+  ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,W,H);
+
+  const d = DATA.slice(0, uptoIdx+1);
+  const padL = 8, padR = 52, padT = 10;
+  const priceH = 300, volTop = priceH + 34, volH = H - volTop - 24;
+  const plotW = W - padL - padR;
+  const n = DATA.length; /* 固定 63 天寬度，揭露感更強 */
+  const cw = plotW / n;
+  const bw = Math.max(2, cw*0.62);
+
+  let lo = Math.min(...d.map(x=>x[3])), hi = Math.max(...d.map(x=>x[2]));
+  const pad = (hi-lo)*0.08 || 10; lo -= pad; hi += pad;
+  const y = p => padT + (hi-p)/(hi-lo)*priceH;
+  const x = i => padL + i*cw + cw/2;
+  const maxV = Math.max(...d.map(v=>v[5]));
+
+  /* grid + y labels */
+  ctx.font = "11px "+getComputedStyle(document.body).getPropertyValue("--mono");
+  ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  const steps = 5;
+  for(let i=0;i<=steps;i++){
+    const p = lo + (hi-lo)*i/steps, yy = y(p);
+    ctx.strokeStyle = "#222a38"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W-padR, yy); ctx.stroke();
+    ctx.fillStyle = "#8b96a8";
+    ctx.fillText(Math.round(p), W-padR+6, yy);
+  }
+
+  const UP = getComputedStyle(document.documentElement).getPropertyValue("--up").trim();
+  const DOWN = getComputedStyle(document.documentElement).getPropertyValue("--down").trim();
+
+  /* round markers (vertical lines for已揭露的回合） */
+  ROUNDS.forEach((r,ri) => {
+    if(r.idx <= uptoIdx){
+      const xx = x(r.idx);
+      ctx.strokeStyle = "rgba(245,185,66,.28)";
+      ctx.setLineDash([4,4]);
+      ctx.beginPath(); ctx.moveTo(xx, padT); ctx.lineTo(xx, volTop+volH); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(245,185,66,.85)";
+      ctx.font = "10px "+getComputedStyle(document.body).getPropertyValue("--font");
+      ctx.textAlign = "center";
+      ctx.fillText("R"+(ri+1), xx, volTop+volH+12);
+    }
+  });
+
+  /* candles + volume */
+  d.forEach((v,i) => {
+    const [dt,o,h,l,c,vol] = v;
+    const up = c >= o;
+    const col = up ? UP : DOWN;
+    const xx = x(i);
+    ctx.strokeStyle = col; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(xx, y(h)); ctx.lineTo(xx, y(l)); ctx.stroke();
+    ctx.fillStyle = col;
+    const yo = y(o), yc = y(c);
+    ctx.fillRect(xx-bw/2, Math.min(yo,yc), bw, Math.max(1.2, Math.abs(yc-yo)));
+    /* volume */
+    const vh = vol/maxV*volH;
+    ctx.globalAlpha = .75;
+    ctx.fillRect(xx-bw/2, volTop+volH-vh, bw, vh);
+    ctx.globalAlpha = 1;
+  });
+
+  /* current price tag */
+  const last = d[d.length-1];
+  const yy = y(last[4]);
+  ctx.fillStyle = "#f5b942";
+  ctx.fillRect(W-padR+2, yy-9, padR-4, 18);
+  ctx.fillStyle = "#1a1408"; ctx.textAlign = "left"; ctx.font = "bold 11.5px "+getComputedStyle(document.body).getPropertyValue("--mono");
+  ctx.fillText(Math.round(last[4]), W-padR+7, yy);
+
+  /* x-axis month labels */
+  ctx.fillStyle = "#8b96a8"; ctx.font = "11px "+getComputedStyle(document.body).getPropertyValue("--mono");
+  ctx.textAlign = "center";
+  ["04/07","05/04","06/01","07/01"].forEach(md => {
+    const i = DATA.findIndex(v=>v[0]===md);
+    if(i>=0) ctx.fillText(md, x(i), priceH+padT+16);
+  });
+  /* vol label */
+  ctx.textAlign = "left"; ctx.fillStyle = "#5c6778";
+  ctx.fillText("成交量（張）", padL+2, volTop-8);
+}
+window.addEventListener("resize", () => { if($("scr-game").classList.contains("active")) drawChart(curRound().idx); });
+</script>
+</body>
+</html>
