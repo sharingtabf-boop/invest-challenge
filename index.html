@@ -171,10 +171,10 @@ canvas{display:block;width:100%}
   <div class="card" id="class-card">
     <b style="font-size:15px">🏫 全體統計</b>
     <div class="stats" style="margin-top:8px">
-      <div class="stat"><div class="lbl">你的名次</div><div class="val" id="cl-rank">–</div></div>
       <div class="stat"><div class="lbl">總投資人數</div><div class="val" id="cl-n">–</div></div>
       <div class="stat"><div class="lbl">全體平均資產</div><div class="val" id="cl-avg">–</div></div>
       <div class="stat"><div class="lbl">全體平均報酬率</div><div class="val" id="cl-ret">–</div></div>
+      <div class="stat"><div class="lbl">你的績效排行</div><div class="val" id="cl-rank">–</div></div>
     </div>
     <div class="notice" id="cl-note"></div>
   </div>
@@ -385,7 +385,7 @@ async function saveAndLoadClass(total, ret){
     const res = await fetch(GAS_URL + "?t=" + Date.now() + "&me=" + encodeURIComponent(state.name.trim()));
     const s = await res.json();
     if(s && s.n > 0){
-      $("cl-rank").innerHTML = (s.rank ? '<span style="color:var(--accent)">第 '+s.rank+'</span> <small>名</small>' : "–");
+      $("cl-rank").innerHTML = (s.rank ? '<span style="color:var(--accent)">'+s.rank+'</span><small> / '+s.n+'</small>' : "–");
       $("cl-n").textContent = s.n + " 人";
       $("cl-avg").textContent = fmt(s.avg) + " 元";
       $("cl-ret").textContent = fmtPct(s.ret);
