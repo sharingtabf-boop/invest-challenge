@@ -169,11 +169,12 @@ canvas{display:block;width:100%}
     <div class="final-ret" id="end-ret">–</div>
   </div>
   <div class="card" id="class-card">
-    <b style="font-size:15px">🏫 平均績效表現</b>
+    <b style="font-size:15px">🏫 全體統計</b>
     <div class="stats" style="margin-top:8px">
-      <div class="stat"><div class="lbl">已完成人數</div><div class="val" id="cl-n">–</div></div>
-      <div class="stat"><div class="lbl">平均績效資產</div><div class="val" id="cl-avg">–</div></div>
-      <div class="stat"><div class="lbl">平均績效報酬率</div><div class="val" id="cl-ret">–</div></div>
+      <div class="stat"><div class="lbl">你的名次</div><div class="val" id="cl-rank">–</div></div>
+      <div class="stat"><div class="lbl">總投資人數</div><div class="val" id="cl-n">–</div></div>
+      <div class="stat"><div class="lbl">全體平均資產</div><div class="val" id="cl-avg">–</div></div>
+      <div class="stat"><div class="lbl">全體平均報酬率</div><div class="val" id="cl-ret">–</div></div>
     </div>
     <div class="notice" id="cl-note"></div>
   </div>
@@ -360,10 +361,10 @@ const GAS_URL = "https://script.google.com/macros/s/AKfycbzsTiCzif7PDItn9cRgOHB1
 
 async function saveAndLoadClass(total, ret){
   const noteEl = $("cl-note");
-  const setDash = () => ["cl-n","cl-avg","cl-ret"].forEach(id => $(id).textContent = "—");
+  const setDash = () => ["cl-rank","cl-n","cl-avg","cl-ret"].forEach(id => $(id).textContent = "—");
   if(!GAS_URL.startsWith("https://")){
     setDash();
-    noteEl.textContent = "尚未設定成績回存網址（GAS_URL)，平均績效統計未啟用。";
+    noteEl.textContent = "尚未設定成績回存網址（GAS_URL)，全體統計未啟用。";
     return;
   }
   /* 1) 上傳成績（自動重試 3 次） */
@@ -377,13 +378,14 @@ async function saveAndLoadClass(total, ret){
     if(!saved) await new Promise(r => setTimeout(r, 900));
   }
   if(!saved){
-    noteEl.textContent = "⚠️ 你的成績上傳失敗（可能是網路問題），平均績效統計未包含這次成績。請截圖你的結算畫面給老師。";
+    noteEl.textContent = "⚠️ 你的成績上傳失敗（可能是網路問題），全體統計未包含這次成績。請截圖你的結算畫面給老師。";
   }
   /* 2) 讀取全體統計 */
   try{
-    const res = await fetch(GAS_URL + "?t=" + Date.now());
+    const res = await fetch(GAS_URL + "?t=" + Date.now() + "&me=" + encodeURIComponent(state.name.trim()));
     const s = await res.json();
     if(s && s.n > 0){
+      $("cl-rank").innerHTML = (s.rank ? '<span style="color:var(--accent)">第 '+s.rank+'</span> <small>名</small>' : "–");
       $("cl-n").textContent = s.n + " 人";
       $("cl-avg").textContent = fmt(s.avg) + " 元";
       $("cl-ret").textContent = fmtPct(s.ret);
@@ -393,7 +395,7 @@ async function saveAndLoadClass(total, ret){
   }catch(e){
     console.error("load fail", e);
     setDash();
-    noteEl.textContent = "讀取平均績效統計失敗，重新整理後再試。";
+    noteEl.textContent = "讀取全體統計失敗，重新整理後再試。";
   }
 }
 
