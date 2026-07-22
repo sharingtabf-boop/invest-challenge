@@ -91,15 +91,15 @@ canvas{display:block;width:100%}
 <!-- ============ START ============ -->
 <div class="screen active" id="scr-start">
   <h1>💰 10萬元投資實戰挑戰</h1>
-  <div class="sub">潛力股 X・三個月行情・8 個決策回合</div>
+  <div class="sub">AI 潛力股・三個月行情・8 個決策回合</div>
   <div class="card">
     <div style="font-size:15px;line-height:2">
       <b style="color:var(--accent)">挑戰規則</b><br>
       ・每人初始資金 <b>100,000 元</b>，共 <b>8 個回合</b>（每週一個決策點）<br>
-      ・每回合 K 線圖會多揭露一週行情，以<b>當日收盤價</b>交易<br>
+      ・每回合 K 線圖會多揭露一週行情，以<b>當週週一收盤價</b>交易<br>
       ・每回合只能選一種操作：<span class="up-c"><b>買入</b></span>（投入 1/3、1/2 或全部資金）、<span class="down-c"><b>賣出</b></span>（賣出 1/3、1/2 或全部持股）、或 <span style="color:var(--accent2)"><b>觀望</b></span><br>
       
-      ・第 8 回合為<b>結算日</b>，不能交易，以收盤價計算最終資產<br><br><span style="color:var(--accent);font-weight:700">💪 目標只有一個：讓你的10萬元長到最大！拿出判斷力，全力爭取最高報酬！</span>
+      ・第 8 回合為<b>結算日</b>，不能交易，以當週週一收盤價計算最終資產<br><br><span style="color:var(--accent);font-weight:700">💪 目標只有一個：讓你的10萬元長到最大！拿出判斷力，全力爭取最高報酬！</span>
           </div>
   </div>
   <div class="card">
@@ -115,7 +115,7 @@ canvas{display:block;width:100%}
 <!-- ============ GAME ============ -->
 <div class="screen" id="scr-game">
   <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
-    <h1>潛力股 <span style="color:var(--accent)">X</span></h1>
+    <h1>AI 潛力股</h1>
     <div id="round-title" style="font-size:17px;color:var(--accent);font-weight:700"></div>
   </div>
   <div class="roundbar" id="roundbar"></div>
@@ -128,7 +128,7 @@ canvas{display:block;width:100%}
   </div>
 
   <div class="chartbox">
-    <canvas id="chart" height="430"></canvas>
+    <canvas id="chart" height="560"></canvas>
   </div>
 
   <div class="card" id="trade-panel">
@@ -139,7 +139,7 @@ canvas{display:block;width:100%}
       <button class="btn hold" id="btn-hold" onclick="doHold()">觀望</button>
     </div>
     <div class="subchoice" id="sub-buy">
-      <div class="hint">選擇投入的資金比例（依收盤價換算可買股數，不足 1 股捨去）:</div>
+      <div class="hint">選擇投入的資金比例（依當日收盤價換算可買股數，不足 1 股捨去）:</div>
       <div class="opts" id="buy-opts"></div>
     </div>
     <div class="subchoice" id="sub-sell">
@@ -164,22 +164,16 @@ canvas{display:block;width:100%}
   <h1>🏁 結算報告</h1>
   <div class="sub" id="end-sub"></div>
   <div class="card" style="text-align:center">
-    <div style="font-size:14px;color:var(--muted);letter-spacing:2px">你的最終資產（資金+股票現值）</div>
+    <div style="font-size:14px;color:var(--muted);letter-spacing:2px">你的績效表現（最終資產＝資金＋股票現值）</div>
     <div class="final-num" id="end-total">–</div>
     <div class="final-ret" id="end-ret">–</div>
   </div>
-  <div class="card cmp">
-    <b style="font-size:15px">📊 策略比較</b>
-    <div id="cmp-rows"></div>
-    <div class="notice">最佳操作表現=每次都買在最低、賣在最高（事後才知道）；長期持有表現=第一回合全額買進，一路持有到結算。</div>
-  </div>
   <div class="card" id="class-card">
-    <b style="font-size:15px">🏫 全體統計</b>
+    <b style="font-size:15px">🏫 平均績效表現</b>
     <div class="stats" style="margin-top:8px">
       <div class="stat"><div class="lbl">已完成人數</div><div class="val" id="cl-n">–</div></div>
-      <div class="stat"><div class="lbl">全體平均資產</div><div class="val" id="cl-avg">–</div></div>
-      <div class="stat"><div class="lbl">全體平均報酬率</div><div class="val" id="cl-ret">–</div></div>
-      <div class="stat"><div class="lbl">打敗買進持有人數</div><div class="val" id="cl-beat">–</div></div>
+      <div class="stat"><div class="lbl">平均績效資產</div><div class="val" id="cl-avg">–</div></div>
+      <div class="stat"><div class="lbl">平均績效報酬率</div><div class="val" id="cl-ret">–</div></div>
     </div>
     <div class="notice" id="cl-note"></div>
   </div>
@@ -206,8 +200,6 @@ const ROUNDS = [
 ROUNDS.forEach(r => { r.idx = DATA.findIndex(d => d[0] === r.date); r.price = DATA[r.idx][4]; });
 
 const INIT_CASH = 100000;
-const BENCH_BEST = {total:287755, ret:187.76};
-const BENCH_HOLD = {total:191091, ret:91.09};
 
 let state = { round:0, cash:INIT_CASH, shares:0, log:[], name:"" };
 
@@ -360,27 +352,7 @@ function showEnd(total, ret){
   $("end-ret").textContent = "總報酬率 " + fmtPct(ret);
   $("end-ret").className = "final-ret " + (ret>0?"up-c":ret<0?"down-c":"flat-c");
   renderLog($("end-log-body"));
-  renderCompare(total, ret, null);
   saveAndLoadClass(total, ret);
-}
-
-function renderCompare(total, ret, cls){
-  const rows = [
-    {name:"你的操作表現", total, ret, color:"var(--accent)"},
-    {name:"最佳操作表現（買低賣高）", total:BENCH_BEST.total, ret:BENCH_BEST.ret, color:"#9a6df0"},
-    {name:"長期持有表現（不賣）", total:BENCH_HOLD.total, ret:BENCH_HOLD.ret, color:"var(--accent2)"},
-  ];
-  if(cls) rows.push({name:`全體平均表現（${cls.n} 人）`, total:cls.avg, ret:cls.ret, color:"#6ac5a8"});
-  else rows.push({name:"全體平均表現", total:null, ret:null, color:"#6ac5a8"});
-  const max = Math.max(...rows.filter(r=>r.total).map(r=>r.total));
-  $("cmp-rows").innerHTML = rows.map(r => {
-    if(r.total === null) return `<div class="cmp-row"><div class="name">${r.name}</div>
-      <div class="barbox"><div class="bar" style="width:30%;background:var(--panel);color:var(--muted);font-weight:400">統計中…</div></div></div>`;
-    const w = Math.max(18, r.total/max*100);
-    return `<div class="cmp-row"><div class="name">${r.name}</div>
-      <div class="barbox"><div class="bar" style="width:${w}%;background:${r.color};color:#0e1117">
-      ${fmt(r.total)} 元・${fmtPct(r.ret)}</div></div></div>`;
-  }).join("");
 }
 
 /* ★★★ 部署設定：把下面引號內換成你的 Google Apps Script 網頁應用程式網址 ★★★ */
@@ -388,10 +360,10 @@ const GAS_URL = "https://script.google.com/macros/s/AKfycbzsTiCzif7PDItn9cRgOHB1
 
 async function saveAndLoadClass(total, ret){
   const noteEl = $("cl-note");
-  const setDash = () => ["cl-n","cl-avg","cl-ret","cl-beat"].forEach(id => $(id).textContent = "—");
+  const setDash = () => ["cl-n","cl-avg","cl-ret"].forEach(id => $(id).textContent = "—");
   if(!GAS_URL.startsWith("https://")){
     setDash();
-    noteEl.textContent = "尚未設定成績回存網址（GAS_URL)，全體統計未啟用。";
+    noteEl.textContent = "尚未設定成績回存網址（GAS_URL)，平均績效統計未啟用。";
     return;
   }
   /* 1) 上傳成績（自動重試 3 次） */
@@ -405,7 +377,7 @@ async function saveAndLoadClass(total, ret){
     if(!saved) await new Promise(r => setTimeout(r, 900));
   }
   if(!saved){
-    noteEl.textContent = "⚠️ 你的成績上傳失敗（可能是網路問題），全體統計未包含這次成績。請截圖你的結算畫面給老師。";
+    noteEl.textContent = "⚠️ 你的成績上傳失敗（可能是網路問題），平均績效統計未包含這次成績。請截圖你的結算畫面給老師。";
   }
   /* 2) 讀取全體統計 */
   try{
@@ -415,25 +387,56 @@ async function saveAndLoadClass(total, ret){
       $("cl-n").textContent = s.n + " 人";
       $("cl-avg").textContent = fmt(s.avg) + " 元";
       $("cl-ret").textContent = fmtPct(s.ret);
-      $("cl-beat").textContent = `${s.beat} / ${s.n} 人`;
-      if(saved) noteEl.textContent = "✅ 成績已送出。全體統計以每位學員最新一次成績計算。";
-      renderCompare(total, ret, {n:s.n, avg:s.avg, ret:s.ret});
     }else{
       setDash();
     }
   }catch(e){
     console.error("load fail", e);
     setDash();
-    noteEl.textContent = (saved ? "✅ 成績已送出，但" : "") + "讀取全體統計失敗，重新整理後再試。";
+    noteEl.textContent = "讀取平均績效統計失敗，重新整理後再試。";
   }
 }
 
 /* ================= CHART ================= */
+/* ---- 指標計算：MA 與 KD（以完整 DATA 計算，圖上只畫已揭露的部分） ---- */
+const MA_DEF = [
+  {n:5,  color:"#ffffff", label:"5T"},
+  {n:10, color:"#f5b942", label:"10T"},
+  {n:20, color:"#4e9df3", label:"20T"},
+  {n:60, color:"#c65cd4", label:"60T"}
+];
+const MA = {};
+MA_DEF.forEach(m => {
+  const arr = [];
+  for(let i=0;i<DATA.length;i++){
+    if(i < m.n-1){ arr.push(null); continue; }
+    let sum = 0;
+    for(let j=i-m.n+1;j<=i;j++) sum += DATA[j][4];
+    arr.push(sum/m.n);
+  }
+  MA[m.n] = arr;
+});
+/* KD (9,3,3)：RSV -> K -> D */
+const KD = (() => {
+  const K = [], D = [];
+  let k = 50, d = 50;
+  for(let i=0;i<DATA.length;i++){
+    const st = Math.max(0, i-8);
+    let hi = -Infinity, lo = Infinity;
+    for(let j=st;j<=i;j++){ if(DATA[j][2]>hi) hi=DATA[j][2]; if(DATA[j][3]<lo) lo=DATA[j][3]; }
+    const rsv = hi===lo ? 50 : (DATA[i][4]-lo)/(hi-lo)*100;
+    k = k*2/3 + rsv/3;
+    d = d*2/3 + k/3;
+    K.push(k); D.push(d);
+  }
+  return {K, D};
+})();
+
 function drawChart(uptoIdx){
   const cv = $("chart");
   const boxW = cv.parentElement.clientWidth - 20;
   const dpr = window.devicePixelRatio || 1;
-  const W = boxW, H = 430;
+  const W = boxW, H = 560;
   cv.width = W*dpr; cv.height = H*dpr;
   cv.style.width = W+"px"; cv.style.height = H+"px";
   const ctx = cv.getContext("2d");
@@ -441,85 +444,150 @@ function drawChart(uptoIdx){
   ctx.clearRect(0,0,W,H);
 
   const d = DATA.slice(0, uptoIdx+1);
-  const padL = 8, padR = 52, padT = 10;
-  const priceH = 300, volTop = priceH + 34, volH = H - volTop - 24;
+  const padL = 8, padR = 52, padT = 22;
+  const priceH = 268;
+  const volTop = padT + priceH + 30, volH = 66;
+  const kdTop = volTop + volH + 34, kdH = 78;
   const plotW = W - padL - padR;
-  const n = DATA.length; /* 固定 63 天寬度，揭露感更強 */
+  const n = DATA.length;
   const cw = plotW / n;
   const bw = Math.max(2, cw*0.62);
 
+  /* 價格區間需涵蓋已揭露的 K 棒與均線 */
   let lo = Math.min(...d.map(x=>x[3])), hi = Math.max(...d.map(x=>x[2]));
+  MA_DEF.forEach(m => {
+    for(let i=0;i<=uptoIdx;i++){
+      const v = MA[m.n][i];
+      if(v!=null){ if(v<lo) lo=v; if(v>hi) hi=v; }
+    }
+  });
   const pad = (hi-lo)*0.08 || 10; lo -= pad; hi += pad;
   const y = p => padT + (hi-p)/(hi-lo)*priceH;
   const x = i => padL + i*cw + cw/2;
   const maxV = Math.max(...d.map(v=>v[5]));
+  const mono = getComputedStyle(document.body).getPropertyValue("--mono");
+  const font = getComputedStyle(document.body).getPropertyValue("--font");
 
-  /* grid + y labels */
-  ctx.font = "11px "+getComputedStyle(document.body).getPropertyValue("--mono");
-  ctx.textAlign = "left"; ctx.textBaseline = "middle";
-  const steps = 5;
-  for(let i=0;i<=steps;i++){
-    const p = lo + (hi-lo)*i/steps, yy = y(p);
+  /* 價格格線 + 右側標籤 */
+  ctx.font = "11px "+mono; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  for(let i=0;i<=5;i++){
+    const pv = lo + (hi-lo)*i/5, yy = y(pv);
     ctx.strokeStyle = "#222a38"; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W-padR, yy); ctx.stroke();
-    ctx.fillStyle = "#8b96a8";
-    ctx.fillText(Math.round(p), W-padR+6, yy);
+    ctx.fillStyle = "#8b96a8"; ctx.fillText(Math.round(pv), W-padR+6, yy);
   }
 
   const UP = getComputedStyle(document.documentElement).getPropertyValue("--up").trim();
   const DOWN = getComputedStyle(document.documentElement).getPropertyValue("--down").trim();
 
-  /* round markers (vertical lines for已揭露的回合） */
+  /* 回合虛線 */
   ROUNDS.forEach((r,ri) => {
     if(r.idx <= uptoIdx){
       const xx = x(r.idx);
-      ctx.strokeStyle = "rgba(245,185,66,.28)";
-      ctx.setLineDash([4,4]);
-      ctx.beginPath(); ctx.moveTo(xx, padT); ctx.lineTo(xx, volTop+volH); ctx.stroke();
+      ctx.strokeStyle = "rgba(245,185,66,.25)"; ctx.setLineDash([4,4]);
+      ctx.beginPath(); ctx.moveTo(xx, padT); ctx.lineTo(xx, kdTop+kdH); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = "rgba(245,185,66,.85)";
-      ctx.font = "10px "+getComputedStyle(document.body).getPropertyValue("--font");
-      ctx.textAlign = "center";
-      ctx.fillText("R"+(ri+1), xx, volTop+volH+12);
+      ctx.fillStyle = "rgba(245,185,66,.85)"; ctx.font = "10px "+font; ctx.textAlign = "center";
+      ctx.fillText("R"+(ri+1), xx, kdTop+kdH+13);
     }
   });
 
-  /* candles + volume */
+  /* K 棒 + 成交量 */
   d.forEach((v,i) => {
-    const [dt,o,h,l,c,vol] = v;
-    const up = c >= o;
-    const col = up ? UP : DOWN;
+    const [dt,o,hh,ll,c,vol] = v;
+    const col = c >= o ? UP : DOWN;
     const xx = x(i);
     ctx.strokeStyle = col; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(xx, y(h)); ctx.lineTo(xx, y(l)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xx, y(hh)); ctx.lineTo(xx, y(ll)); ctx.stroke();
     ctx.fillStyle = col;
     const yo = y(o), yc = y(c);
     ctx.fillRect(xx-bw/2, Math.min(yo,yc), bw, Math.max(1.2, Math.abs(yc-yo)));
-    /* volume */
     const vh = vol/maxV*volH;
     ctx.globalAlpha = .75;
     ctx.fillRect(xx-bw/2, volTop+volH-vh, bw, vh);
     ctx.globalAlpha = 1;
   });
 
-  /* current price tag */
+  /* 均線 */
+  MA_DEF.forEach(m => {
+    ctx.strokeStyle = m.color; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    let started = false;
+    for(let i=0;i<=uptoIdx;i++){
+      const v = MA[m.n][i];
+      if(v==null){ started=false; continue; }
+      const px = x(i), py = y(v);
+      if(!started){ ctx.moveTo(px,py); started=true; } else ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+  });
+
+  /* 均線圖例（左上角） */
+  ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = "11px "+mono;
+  let lx = padL + 2;
+  MA_DEF.forEach(m => {
+    const v = MA[m.n][uptoIdx];
+    const txt = m.label + " " + (v==null ? "–" : Math.round(v));
+    ctx.strokeStyle = m.color; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(lx, padT-11); ctx.lineTo(lx+10, padT-11); ctx.stroke();
+    ctx.fillStyle = m.color;
+    ctx.fillText(txt, lx+14, padT-11);
+    lx += 16 + ctx.measureText(txt).width + 10;
+  });
+
+  /* 現價標籤 */
   const last = d[d.length-1];
   const yy = y(last[4]);
-  ctx.fillStyle = "#f5b942";
-  ctx.fillRect(W-padR+2, yy-9, padR-4, 18);
-  ctx.fillStyle = "#1a1408"; ctx.textAlign = "left"; ctx.font = "bold 11.5px "+getComputedStyle(document.body).getPropertyValue("--mono");
+  ctx.fillStyle = "#f5b942"; ctx.fillRect(W-padR+2, yy-9, padR-4, 18);
+  ctx.fillStyle = "#1a1408"; ctx.textAlign = "left"; ctx.font = "bold 11.5px "+mono;
   ctx.fillText(Math.round(last[4]), W-padR+7, yy);
 
-  /* x-axis month labels */
-  ctx.fillStyle = "#8b96a8"; ctx.font = "11px "+getComputedStyle(document.body).getPropertyValue("--mono");
-  ctx.textAlign = "center";
+  /* 日期軸 */
+  ctx.fillStyle = "#8b96a8"; ctx.font = "11px "+mono; ctx.textAlign = "center";
   ["04/07","05/04","06/01","07/01"].forEach(md => {
     const i = DATA.findIndex(v=>v[0]===md);
-    if(i>=0) ctx.fillText(md, x(i), priceH+padT+16);
+    if(i>=0) ctx.fillText(md, x(i), padT+priceH+16);
   });
-  /* vol label */
-  ctx.textAlign = "left"; ctx.fillStyle = "#5c6778";
+
+  /* 成交量標題 */
+  ctx.textAlign = "left"; ctx.fillStyle = "#5c6778"; ctx.font = "11px "+font;
   ctx.fillText("成交量（張）", padL+2, volTop-8);
+  ctx.textAlign = "left"; ctx.fillStyle = "#8b96a8"; ctx.font = "10px "+mono;
+  ctx.fillText(fmt(maxV), W-padR+6, volTop+6);
+
+  /* ---- KD 區塊 ---- */
+  const ky = v => kdTop + (100-v)/100*kdH;
+  /* 背景與 20/50/80 參考線 */
+  ctx.strokeStyle = "#222a38"; ctx.lineWidth = 1;
+  [0,50,100].forEach(v => {
+    ctx.beginPath(); ctx.moveTo(padL, ky(v)); ctx.lineTo(W-padR, ky(v)); ctx.stroke();
+  });
+  ctx.setLineDash([3,3]); ctx.strokeStyle = "#2f3a4c";
+  [20,80].forEach(v => {
+    ctx.beginPath(); ctx.moveTo(padL, ky(v)); ctx.lineTo(W-padR, ky(v)); ctx.stroke();
+  });
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#5c6778"; ctx.font = "10px "+mono; ctx.textAlign = "left";
+  [20,50,80].forEach(v => ctx.fillText(v, W-padR+6, ky(v)));
+
+  const drawLine = (arr, color) => {
+    ctx.strokeStyle = color; ctx.lineWidth = 1.4; ctx.beginPath();
+    for(let i=0;i<=uptoIdx;i++){
+      const px = x(i), py = ky(arr[i]);
+      i===0 ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+  };
+  drawLine(KD.K, "#f5b942");
+  drawLine(KD.D, "#4e9df3");
+
+  /* KD 圖例 */
+  ctx.textAlign = "left"; ctx.font = "11px "+mono;
+  ctx.fillStyle = "#5c6778";
+  ctx.fillText("KD（9,3,3）", padL+2, kdTop-9);
+  const kv = KD.K[uptoIdx].toFixed(1), dv = KD.D[uptoIdx].toFixed(1);
+  ctx.fillStyle = "#f5b942"; ctx.fillText("K "+kv, padL+80, kdTop-9);
+  ctx.fillStyle = "#4e9df3"; ctx.fillText("D "+dv, padL+80+ctx.measureText("K "+kv).width+18, kdTop-9);
 }
 window.addEventListener("resize", () => { if($("scr-game").classList.contains("active")) drawChart(curRound().idx); });
 </script>
